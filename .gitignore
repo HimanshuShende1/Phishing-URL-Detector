@@ -1,0 +1,20 @@
+# Python virtual environment
+venv/
+ENV/
+env/
+
+# Compiled files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# User prediction log files
+prediction_history.csv
+
+# VS Code directory (optional, but clean to ignore)
+.vscode/

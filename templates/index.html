@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishShield AI - Phishing URL Detector</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Background Grid Effect -->
+    <div class="cyber-grid"></div>
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <i data-lucide="shield-alert" class="logo-icon text-cyan"></i>
+                <div class="logo-text">
+                    <h1>PHISH<span>SHIELD</span> AI</h1>
+                    <span class="sub-logo">Real-Time ML-Powered Threat Intelligence</span>
+                </div>
+            </div>
+            <div class="header-status">
+                <div class="status-indicator {% if model_trained %}status-online{% else %}status-offline{% endif %}">
+                    <span class="indicator-dot"></span>
+                    <span class="indicator-text">
+                        {% if model_trained %}
+                            Engine: Active
+                        {% else %}
+                            Engine: Offline (Run train_model.py)
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="app-nav">
+            <button class="nav-tab active" data-tab="scanner">
+                <i data-lucide="scan-line"></i> URL Scanner
+            </button>
+            <button class="nav-tab" data-tab="diagnostics" id="tab-diagnostics">
+                <i data-lucide="line-chart"></i> Model Diagnostics
+            </button>
+            <button class="nav-tab" data-tab="history" id="tab-history">
+                <i data-lucide="history"></i> Scan History
+            </button>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="app-main">
+            
+            <!-- SECTION 1: URL SCANNER -->
+            <section id="tab-content-scanner" class="tab-content active">
+                <div class="scanner-grid">
+                    <!-- Scanner Card -->
+                    <div class="card glassmorphic scan-card">
+                        <div class="card-header">
+                            <i data-lucide="search" class="text-cyan"></i>
+                            <h2>Analyze URL for Phishing Threats</h2>
+                        </div>
+                        <p class="card-description">
+                            Input a suspicious URL below. Our machine learning engine will parse the domain and path, extract structural features, and evaluate the threat profile.
+                        </p>
+                        
+                        <form id="scan-form" class="scan-form">
+                            <div class="input-wrapper">
+                                <i data-lucide="globe" class="input-icon"></i>
+                                <input 
+                                    type="text" 
+                                    id="url-input" 
+                                    placeholder="Enter full URL (e.g., http://login-paypal-secure.com/webscr)" 
+                                    required
+                                    autocomplete="off"
+                                >
+                            </div>
+                            <button type="submit" class="btn btn-primary" id="scan-btn">
+                                <span class="btn-text">Analyze URL</span>
+                                <i data-lucide="shield-check" class="btn-icon"></i>
+                            </button>
+                        </form>
+
+                        <!-- Preset Test Cases -->
+                        <div class="preset-scans">
+                            <span class="preset-label">Quick Test Cases:</span>
+                            <div class="preset-buttons">
+                                <button type="button" class="btn btn-outline btn-safe" data-url="https://github.com/trending">
+                                    <span class="indicator-dot-safe"></span> GitHub (Safe)
+                                </button>
+                                <button type="button" class="btn btn-outline btn-safe" data-url="https://docs.python.org/3/library/index.html">
+                                    <span class="indicator-dot-safe"></span> Python Docs (Safe)
+                                </button>
+                                <button type="button" class="btn btn-outline btn-phish" data-url="http://signin-paypal-verify-secure.com/login">
+                                    <span class="indicator-dot-phish"></span> PayPal Spoof (Phish)
+                                </button>
+                                <button type="button" class="btn btn-outline btn-phish" data-url="http://192.168.4.2/netflix-login/secure.php">
+                                    <span class="indicator-dot-phish"></span> IP Netflix spoof (Phish)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Scan Results Panel (Default Hidden) -->
+                    <div class="card glassmorphic result-card hidden" id="result-panel">
+                        <div class="result-header">
+                            <div class="result-badge-container">
+                                <span class="result-badge" id="badge-verdict">SAFE</span>
+                            </div>
+                            <div class="model-info">
+                                Model: <span id="val-model-used" class="text-cyan">Random Forest</span>
+                            </div>
+                        </div>
+
+                        <div class="result-summary-grid">
+                            <!-- Gauge Indicator -->
+                            <div class="gauge-wrapper">
+                                <div class="gauge-outer">
+                                    <svg viewBox="0 0 100 100" class="gauge-svg">
+                                        <!-- Background Circle -->
+                                        <circle cx="50" cy="50" r="40" class="gauge-track"></circle>
+                                        <!-- Glow/Indicator Circle -->
+                                        <circle cx="50" cy="50" r="40" class="gauge-fill" id="gauge-fill-arc" stroke-dasharray="251.2" stroke-dashoffset="251.2"></circle>
+                                    </svg>
+                                    <div class="gauge-content">
+                                        <span class="gauge-value" id="val-confidence">0%</span>
+                                        <span class="gauge-label">Confidence</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Verdict Details -->
+                            <div class="verdict-details">
+                                <h3 id="verdict-heading">Threat Evaluation: Safe</h3>
+                                <p id="verdict-desc" class="text-secondary">
+                                    This URL shows typical structural characteristics of legitimate domains. No high-risk patterns were detected.
+                                </p>
+                                <div class="scanned-url-box">
+                                    <span class="url-box-label">Scanned URL</span>
+                                    <div class="url-box-content" id="val-scanned-url">https://google.com</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Feature Breakdown -->
+                        <div class="features-breakdown">
+                            <h3>Extracted Signal Analysis</h3>
+                            <div class="features-grid">
+                                
+                                <div class="feature-item" id="feat-url_length">
+                                    <div class="feat-header">
+                                        <span class="feat-name">URL Length</span>
+                                        <span class="feat-value" id="val-feat-url_length">0</span>
+                                    </div>
+                                    <div class="feat-bar-bg">
+                                        <div class="feat-bar-fill" id="fill-feat-url_length" style="width: 0%"></div>
+                                    </div>
+                                    <span class="feat-desc">Total character count of the URL. Phishing URLs tend to be unusually long.</span>
+                                </div>
+
+                                <div class="feature-item" id="feat-num_dots">
+                                    <div class="feat-header">
+                                        <span class="feat-name">Number of Dots</span>
+                                        <span class="feat-value" id="val-feat-num_dots">0</span>
+                                    </div>
+                                    <div class="feat-bar-bg">
+                                        <div class="feat-bar-fill" id="fill-feat-num_dots" style="width: 0%"></div>
+                                    </div>
+                                    <span class="feat-desc">Dots in domain/path. Exceeding 2 dots often signals subdomains spoofing brands.</span>
+                                </div>
+
+                                <div class="feature-item" id="feat-num_hyphens">
+                                    <div class="feat-header">
+                                        <span class="feat-name">Number of Hyphens</span>
+                                        <span class="feat-value" id="val-feat-num_hyphens">0</span>
+                                    </div>
+                                    <div class="feat-bar-bg">
+                                        <div class="feat-bar-fill" id="fill-feat-num_hyphens" style="width: 0%"></div>
+                                    </div>
+                                    <span class="feat-desc">Hyphens in domain/path. Frequently used to hyphenate brand names (e.g. login-paypal).</span>
+                                </div>
+
+                                <div class="feature-item" id="feat-num_special_chars">
+                                    <div class="feat-header">
+                                        <span class="feat-name">Special Characters</span>
+                                        <span class="feat-value" id="val-feat-num_special_chars">0</span>
+                                    </div>
+                                    <div class="feat-bar-bg">
+                                        <div class="feat-bar-fill" id="fill-feat-num_special_chars" style="width: 0%"></div>
+                                    </div>
+                                    <span class="feat-desc">Count of @, ?, =, &amp;, _, and %. Indicates complex redirection paths.</span>
+                                </div>
+
+                                <div class="feature-item boolean-feature" id="feat-has_https">
+                                    <div class="feat-status">
+                                        <i data-lucide="check" class="feat-icon text-emerald" id="icon-feat-has_https"></i>
+                                        <span class="feat-name">HTTPS Secure Protocol</span>
+                                    </div>
+                                    <span class="feat-desc">Ensures data encryption. Phishing URLs frequently use unencrypted HTTP.</span>
+                                </div>
+
+                                <div class="feature-item boolean-feature" id="feat-has_ip">
+                                    <div class="feat-status">
+                                        <i data-lucide="x" class="feat-icon text-rose" id="icon-feat-has_ip"></i>
+                                        <span class="feat-name">Direct IP Address</span>
+                                    </div>
+                                    <span class="feat-desc">Checks if domain is an IP (e.g., 192.168.1.1). Real websites rarely use direct IPs.</span>
+                                </div>
+
+                                <div class="feature-item" id="feat-num_subdomains">
+                                    <div class="feat-header">
+                                        <span class="feat-name">Subdomain Count</span>
+                                        <span class="feat-value" id="val-feat-num_subdomains">0</span>
+                                    </div>
+                                    <div class="feat-bar-bg">
+                                        <div class="feat-bar-fill" id="fill-feat-num_subdomains" style="width: 0%"></div>
+                                    </div>
+                                    <span class="feat-desc">Nested subdomains. Multiple subdomains are common in brand spoofing tricks.</span>
+                                </div>
+
+                                <div class="feature-item boolean-feature" id="feat-suspicious_words">
+                                    <div class="feat-status">
+                                        <i data-lucide="x" class="feat-icon text-rose" id="icon-feat-suspicious_words"></i>
+                                        <span class="feat-name">Suspicious Keywords</span>
+                                    </div>
+                                    <span class="feat-desc">Flags words like 'login', 'verify', 'bank', 'secure', 'recover' inside the URL.</span>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 2: MODEL DIAGNOSTICS -->
+            <section id="tab-content-diagnostics" class="tab-content">
+                <div class="diagnostics-grid">
+                    <!-- Left: Metrics Table -->
+                    <div class="card glassmorphic">
+                        <div class="card-header">
+                            <i data-lucide="brain" class="text-cyan"></i>
+                            <h2>Model Evaluation Metrics</h2>
+                        </div>
+                        <p class="card-description">
+                            We train three standard classification algorithms side-by-side using the URL feature dataset. The champion model with the highest test accuracy is deployed for live scanning.
+                        </p>
+                        
+                        <div class="best-model-banner" id="best-model-banner">
+                            <i data-lucide="trophy" class="text-yellow"></i>
+                            <div>
+                                <span class="banner-label">Champion Model Active</span>
+                                <h3 id="best-model-name-text">Random Forest Classifier</h3>
+                            </div>
+                        </div>
+
+                        <div class="table-container">
+                            <table class="cyber-table">
+                                <thead>
+                                    <tr>
+                                        <th>Algorithm</th>
+                                        <th>Accuracy</th>
+                                        <th>Precision</th>
+                                        <th>Recall</th>
+                                        <th>F1-Score</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="metrics-table-body">
+                                    <tr>
+                                        <td colspan="5" class="text-center py-4">Loading metrics from engine...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="metrics-glossary">
+                            <h4>Metrics Quick Reference:</h4>
+                            <ul>
+                                <li><strong>Accuracy:</strong> Ratio of correctly classified URLs (both safe and phishing) to total URLs.</li>
+                                <li><strong>Precision:</strong> Out of all URLs predicted as phishing, how many were actually phishing. (Minimizes False Alarms).</li>
+                                <li><strong>Recall:</strong> Out of all actual phishing URLs, how many the system caught. (Minimizes Undetected Threats).</li>
+                                <li><strong>F1-Score:</strong> Harmonic mean of Precision and Recall. Best overall classification metric for balanced evaluation.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Right: Comparison Chart -->
+                    <div class="card glassmorphic charts-card">
+                        <div class="card-header">
+                            <i data-lucide="bar-chart-3" class="text-cyan"></i>
+                            <h2>Performance Comparison Chart</h2>
+                        </div>
+                        <div class="chart-wrapper">
+                            <img 
+                                src="{{ url_for('static', filename='assets/model_comparison.png') }}" 
+                                alt="Algorithm Performance Bar Chart" 
+                                class="matplotlib-chart"
+                                id="metrics-chart-img"
+                                onerror="this.src='https://placehold.co/600x400/0a0f1d/06b6d4?text=Matplotlib+Chart+Generating'"
+                            >
+                        </div>
+                        <div class="chart-notes text-secondary">
+                            <i data-lucide="info" class="icon-inline"></i>
+                            This chart is generated in real-time by Matplotlib when `train_model.py` runs, evaluating model benchmarks on a 20% validation split.
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 3: SCAN HISTORY -->
+            <section id="tab-content-history" class="tab-content">
+                <div class="card glassmorphic">
+                    <div class="card-header header-with-btn">
+                        <div class="header-title-wrapper">
+                            <i data-lucide="history" class="text-cyan"></i>
+                            <h2>Recent Predictions Log</h2>
+                        </div>
+                        <button class="btn btn-sm btn-secondary-outline" id="btn-refresh-history">
+                            <i data-lucide="refresh-cw"></i> Refresh
+                        </button>
+                    </div>
+                    <p class="card-description">
+                        Prediction history is recorded persistently in a local database CSV file (`prediction_history.csv`) for auditing.
+                    </p>
+
+                    <div class="table-container history-table-container">
+                        <table class="cyber-table">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Analyzed URL</th>
+                                    <th>Verdict</th>
+                                    <th>Confidence</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-table-body">
+                                <tr>
+                                    <td colspan="4" class="text-center py-4">No prediction scans recorded yet. Try scanning some URLs above!</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Toast Notifications -->
+        <div class="toast-container" id="toast-container"></div>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <div class="footer-portfolio">
+                <h4>Data Science &amp; Cybersecurity Portfolio Project</h4>
+                <p>
+                    Developed a Machine Learning-based Phishing URL Detection System using Python, Flask, Pandas, and Scikit-learn. Implemented feature extraction techniques and trained multiple classification models to identify malicious URLs with high accuracy. Designed a responsive web interface for real-time URL analysis and threat prediction.
+                </p>
+            </div>
+            <div class="footer-meta">
+                <span>Developer Portfolio Project</span>
+                <span>Powered by Flask &amp; Scikit-learn</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- JS Scripts -->
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
